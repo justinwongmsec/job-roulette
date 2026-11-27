@@ -9,7 +9,7 @@
  * anywhere Node 18+ runs: Render, Railway, Fly.io, Koyeb, a VPS, Docker.
  *
  * All game logic is *authoritative on the server*: room-code allocation, the
- * secret 1-JOB / 5-SAFE shuffle, slot claims, spins and round resets all
+ * secret 1-JOB / 4-SAFE shuffle, slot claims, spins and round resets all
  * happen here. Two devices therefore cannot race for the same slot, no client
  * can double-spin, and the hidden outcome of an unspun slot is never sent to
  * any browser before that player has actually spun.
@@ -34,7 +34,7 @@ const DATA_DIR = process.env.DATA_DIR
   : path.join(__dirname, 'data');
 const DATA_FILE = path.join(DATA_DIR, 'rooms.json');
 
-const SLOT_COUNT = 6;
+const SLOT_COUNT = 5;
 const DEFAULT_JOB_TITLE = 'Coffee Run & Breakroom Cleanup';
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 6;
