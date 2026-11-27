@@ -1,0 +1,43 @@
+# Root-level Dockerfile for Render.
+#
+# WHY THIS EXISTS
+# The code on GitHub currently sits inside a subfolder:
+#     <repo>/job-roulette/server.js
+# instead of <repo>/server.js, because it arrived through the web uploader.
+# Render builds from the repository root, so the plain Dockerfile in the
+# subfolder is never seen and "node server.js" fails with ENOENT.
+#
+# This file lives at the REPOSITORY ROOT and copes with both layouts, so it
+# keeps working after you flatten the repo later.
+#
+# HOW TO USE IT (no git, no SSH key needed)
+#   1. Open https://github.com/justinwongmsec/job-roulette
+#   2. Add file -> Create new file
+#   3. Name it exactly:  Dockerfile
+#   4. Paste everything below, Commit directly to main.
+#   5. In Render: service -> Settings -> Build & Deploy -> trigger a deploy.
+#      Render sees a root Dockerfile and switches to the Docker runtime by itself.
+
+FROM node:20-alpine
+
+LABEL org.opencontainers.image.title="Job Roulette"
+
+# Everything, wherever it happens to be.
+COPY . /repo
+
+RUN addgroup -S app && adduser -S app -G app && mkdir -p /data \
+    && chown -R app:app /repo /data
+
+ENV NODE_ENV=production \
+    HOST=0.0.0.0 \
+    PORT=3000 \
+    DATA_DIR=/data
+
+USER app
+EXPOSE 3000
+
+# Works with server.js at the root OR one folder down.
+CMD ["sh", "-c", "if [ -f /repo/job-roulette/server.js ]; then cd /repo/job-roulette; else cd /repo; fi; exec node server.js"]
+
+HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:3000/api/health >/dev/null 2>&1 || exit 1

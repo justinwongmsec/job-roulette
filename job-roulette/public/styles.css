@@ -1,0 +1,105 @@
+/* Job Roulette — base styles (Tailwind Play CDN handles the utility classes) */
+
+:root {
+    color-scheme: dark;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: 'Inter', system-ui, sans-serif;
+    background-color: #090d16;
+    color: #f8fafc;
+    overflow-x: hidden;
+}
+
+h1, h2, h3, .font-display {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+}
+
+/* Ambient background wash so the dark UI has some depth */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+        radial-gradient(60rem 40rem at 12% -10%, rgba(79, 70, 229, 0.14), transparent 60%),
+        radial-gradient(50rem 34rem at 92% 0%, rgba(244, 63, 94, 0.10), transparent 62%),
+        radial-gradient(46rem 34rem at 50% 108%, rgba(16, 185, 129, 0.08), transparent 60%);
+}
+
+/* Wheel pointer ticker bounce */
+@keyframes tickerBounce {
+    0%, 100% { transform: translateX(-50%) rotate(0deg); }
+    50% { transform: translateX(-50%) rotate(-24deg); }
+}
+.ticker-tick {
+    animation: tickerBounce 0.12s ease-out;
+}
+
+/* Winner glow */
+@keyframes pulseCrimson {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.45); }
+    50% { box-shadow: 0 0 32px 6px rgba(244, 63, 94, 0.28); }
+}
+.picked-glow {
+    animation: pulseCrimson 2.2s infinite;
+}
+
+/* Result reveal */
+@keyframes popIn {
+    0% { transform: scale(0.9) translateY(10px); opacity: 0; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+#resultModal:not(.hidden) > div {
+    animation: popIn 0.22s ease-out;
+}
+
+/* Slot cards entering the grid */
+@keyframes slideUpIn {
+    0% { transform: translateY(6px); opacity: 0.6; }
+    100% { transform: translateY(0); opacity: 1; }
+}
+#participantsGrid > div {
+    animation: slideUpIn 0.18s ease-out;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: #0f172a;
+}
+::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 9999px;
+}
+
+/* Keep the wheel crisp and centred on tiny screens */
+#wheelCanvas {
+    display: block;
+    touch-action: manipulation;
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+    .ticker-tick,
+    .picked-glow,
+    #resultModal:not(.hidden) > div,
+    #participantsGrid > div {
+        animation: none !important;
+    }
+}
+
+/* Extra safety: if the Tailwind CDN is unreachable, still ship something usable */
+@media (max-width: 640px) {
+    #bannerCodeInput {
+        font-size: 20px;
+        letter-spacing: 0.2em;
+    }
+}

@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Job Roulette — Remote 6-Player Spin Wheel</title>
+    <meta name="description" content="A live 6-player wheel hiding exactly one secret job. Share your room code, everyone spins remotely, one person gets the job.">
+    <meta name="theme-color" content="#090d16">
+    <meta name="color-scheme" content="dark">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Job Roulette — Remote Multiplayer Spin Wheel">
+    <meta property="og:description" content="1 secret job, 5 safe outcomes. Share your room code and let the whole team spin remotely.">
+    <meta property="og:site_name" content="Job Roulette">
+    <meta name="twitter:card" content="summary">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (window.tailwind) {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['Inter', 'system-ui', 'sans-serif'],
+                            display: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="min-h-screen flex flex-col bg-[#090d16] text-slate-100 selection:bg-indigo-500/30 selection:text-indigo-200">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand & Connection Status -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <circle cx="12" cy="12" r="9"></circle>
+                        <path d="M12 3v9l6.36 3.64"></path>
+                        <circle cx="12" cy="12" r="2" fill="currentColor"></circle>
+                    </svg>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white leading-tight">Job Roulette</h1>
+                        <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">Remote Live</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-xs text-slate-400 font-medium mt-0.5">
+                        <span id="connDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <span id="connStatusText">Connecting to server...</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Room Controls (Visible when inside a room) -->
+            <div id="headerRoomControls" class="hidden flex-wrap items-center gap-2 sm:gap-2.5">
+                <!-- Prominent Room Code Pill + Quick Copy -->
+                <div class="flex items-center gap-1.5 pl-3 pr-1.5 py-1 rounded-xl bg-slate-950 border-2 border-indigo-500/50 shadow-inner">
+                    <span class="text-slate-400 text-xs font-bold uppercase tracking-wider">Code:</span>
+                    <span id="headerRoomCode" class="font-mono font-black text-base sm:text-lg tracking-[0.2em] text-indigo-300 select-all">------</span>
+                    <button id="headerCopyCodeBtn" type="button" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold transition flex items-center gap-1" title="Copy 6-Character Room Code">
+                        <span id="headerCopyCodeLabel">Copy Code</span>
+                    </button>
+                </div>
+
+                <!-- Copy Invite Link / Message -->
+                <button id="copyInviteBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-sm">
+                    <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                    </svg>
+                    <span id="copyInviteLabel">Copy Invite</span>
+                </button>
+
+                <!-- Native share (mobile / supported browsers) -->
+                <button id="nativeShareBtn" type="button" class="hidden p-2 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-slate-300 transition" title="Share invite link">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"></path>
+                    </svg>
+                </button>
+
+                <!-- Sound Toggle -->
+                <button id="soundToggleBtn" type="button" class="p-2 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-slate-300 transition" title="Toggle Sound">
+                    <svg id="soundOnIcon" class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"></path>
+                    </svg>
+                    <svg id="soundOffIcon" class="w-4 h-4 text-slate-500 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"></path>
+                    </svg>
+                </button>
+
+                <!-- Leave Room -->
+                <button id="leaveRoomBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-slate-300 text-xs font-semibold transition">
+                    Lobby
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast Notification Banner -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: LOBBY (CREATE OR JOIN ROOM)                                   -->
+    <!-- ===================================================================== -->
+    <section id="lobbyView" class="flex-1 flex items-center justify-center px-4 py-10">
+        <div class="max-w-4xl w-full grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8">
+
+            <!-- Create New Room Card -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col justify-between">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-500/25 mb-4">
+                        Host a New Round
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-2">Create a 6-Person Room</h2>
+                    <p class="text-sm text-slate-400 mb-6 leading-relaxed">
+                        Set the task, optionally pre-fill your team's names, and share the invite link. Everyone spins remotely at their own leisure until 1 person gets the job.
+                    </p>
+
+                    <form id="createRoomForm" class="space-y-4">
+                        <div>
+                            <label for="createJobInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                                Job / Task Description
+                            </label>
+                            <input type="text" id="createJobInput" maxlength="60" required
+                                value="Coffee Run & Breakroom Cleanup"
+                                placeholder="e.g., On-Call Weekend Duty"
+                                class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none text-sm font-medium text-white placeholder-slate-600">
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-400">
+                                    Participant Names (Editable Later)
+                                </label>
+                                <span class="text-[11px] text-slate-500">6 Slots</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2.5" id="lobbyNameInputs">
+                                <input type="text" maxlength="24" value="Player 1" placeholder="Slot 1" class="lobby-name px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 outline-none text-xs font-medium text-slate-200">
+                                <input type="text" maxlength="24" value="Player 2" placeholder="Slot 2" class="lobby-name px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 outline-none text-xs font-medium text-slate-200">
+                                <input type="text" maxlength="24" value="Player 3" placeholder="Slot 3" class="lobby-name px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 outline-none text-xs font-medium text-slate-200">
+                                <input type="text" maxlength="24" value="Player 4" placeholder="Slot 4" class="lobby-name px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 outline-none text-xs font-medium text-slate-200">
+                                <input type="text" maxlength="24" value="Player 5" placeholder="Slot 5" class="lobby-name px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 outline-none text-xs font-medium text-slate-200">
+                                <input type="text" maxlength="24" value="Player 6" placeholder="Slot 6" class="lobby-name px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 focus:border-indigo-500 outline-none text-xs font-medium text-slate-200">
+                            </div>
+                        </div>
+
+                        <button type="submit" id="createRoomSubmitBtn"
+                            class="w-full py-3.5 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-indigo-600/25 transition transform active:scale-[0.99] mt-2">
+                            Create Room & Get Invite Link
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Join Existing Room Card -->
+            <div class="bg-slate-900/90 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col justify-between">
+                <div>
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 mb-4">
+                        Join Existing Session
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight mb-2">Enter a Room Code</h2>
+                    <p class="text-sm text-slate-400 mb-6 leading-relaxed">
+                        Already have a 6-character code or invite link from your team? Enter the code below to jump into the live wheel and take your spin.
+                    </p>
+
+                    <form id="joinRoomForm" class="space-y-4">
+                        <div>
+                            <label for="joinCodeInput" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-2">
+                                6-Character Room Code
+                            </label>
+                            <input type="text" id="joinCodeInput" maxlength="6" required autocomplete="off" spellcheck="false"
+                                placeholder="A7K9P2"
+                                class="w-full px-4 py-5 rounded-2xl bg-slate-950 border-2 border-emerald-500/40 focus:border-emerald-400 focus:ring-4 focus:ring-emerald-500/20 outline-none text-center font-mono text-3xl sm:text-4xl font-black tracking-[0.35em] uppercase text-white placeholder-slate-700 shadow-inner transition">
+                            <p class="text-[11px] text-slate-400 mt-1.5 text-center">Paste or type the 6-character code shared by your host</p>
+                        </div>
+
+                        <button type="submit" id="joinRoomSubmitBtn"
+                            class="w-full py-3.5 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-extrabold text-sm sm:text-base shadow-lg shadow-emerald-600/20 transition transform active:scale-[0.99]">
+                            Join Live Room
+                        </button>
+                    </form>
+                </div>
+
+                <!-- How Remote Mutually Exclusive Odds Work -->
+                <div class="mt-8 pt-6 border-t border-slate-800/80 space-y-3">
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">How It Works</h3>
+                    <ul class="space-y-2 text-xs text-slate-400">
+                        <li class="flex items-start gap-2">
+                            <span class="text-indigo-400 font-bold">1.</span>
+                            <span>1 secret <strong class="text-rose-400">THE JOB</strong> outcome and 5 <strong class="text-emerald-400">SAFE</strong> outcomes are shuffled and locked on the server.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-indigo-400 font-bold">2.</span>
+                            <span>Participants join remotely whenever ready, claim their slot, and spin.</span>
+                        </li>
+                        <li class="flex items-start gap-2">
+                            <span class="text-indigo-400 font-bold">3.</span>
+                            <span>Results persist across devices until 1 person lands on the job—immediately ending the round for everyone.</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: ACTIVE MULTIPLAYER ROOM                                       -->
+    <!-- ===================================================================== -->
+    <main id="roomView" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- Dedicated Invite Participants Banner (Resilient for Iframes & Mobile) -->
+        <div class="bg-gradient-to-r from-indigo-950/90 via-slate-900 to-slate-900 rounded-2xl border-2 border-indigo-500/40 p-4 sm:p-5 mb-6 shadow-xl">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex items-start sm:items-center gap-3.5">
+                    <div class="w-11 h-11 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-sm sm:text-base font-extrabold text-white tracking-tight">Invite Participants</h3>
+                            <span id="liveNowBadge" class="hidden px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                1 online now
+                            </span>
+                            <button id="shareBtn" type="button" class="hidden px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-200 border border-indigo-500/40 hover:bg-indigo-500/40 transition">
+                                Share
+                            </button>
+                        </div>
+                        <p id="inviteInstructionText" class="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                            Share this 6-character code with your team so they can enter it on the home screen and spin remotely.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- High-Contrast Selectable Room Code + One-Click Copy Actions -->
+                <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                    <div class="flex items-center bg-slate-950 border-2 border-indigo-500/50 rounded-xl px-3 py-1.5 shadow-inner">
+                        <label for="bannerCodeInput" class="sr-only">Room Code</label>
+                        <input id="bannerCodeInput" type="text" readonly value="------"
+                            class="w-36 sm:w-40 bg-transparent font-mono font-black text-2xl sm:text-3xl tracking-[0.25em] text-center text-white uppercase outline-none select-all cursor-pointer"
+                            title="Click to select Room Code">
+                    </div>
+
+                    <button id="bannerCopyCodeBtn" type="button"
+                        class="px-4 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-95 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-indigo-600/25 transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path>
+                        </svg>
+                        <span id="bannerCopyCodeLabel">Copy Code</span>
+                    </button>
+
+                    <button id="bannerCopyInviteBtn" type="button"
+                        class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 font-bold text-xs sm:text-sm border border-slate-700 transition flex items-center gap-1.5">
+                        <span id="bannerCopyInviteLabel">Copy Invite Message</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Job Header & Live Odds Banner -->
+        <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-5 sm:p-6 mb-6 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2 mb-2">
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-500/25">
+                        <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                        Target Job
+                    </span>
+                    <span id="roomStatusPill" class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
+                        Active — Waiting for Spins
+                    </span>
+                </div>
+                <h2 id="displayJobTitle" class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight truncate">
+                    Coffee Run & Breakroom Cleanup
+                </h2>
+                <p id="statusSubtitle" class="text-xs sm:text-sm text-slate-400 mt-1">
+                    Claim your slot below and spin at your own leisure. Once someone lands on <span class="font-bold text-rose-400">THE JOB</span>, the game ends for all devices.
+                </p>
+            </div>
+
+            <!-- Live Odds Box -->
+            <div class="flex items-center gap-3.5 bg-slate-950/90 border border-slate-800 rounded-2xl px-4 py-3 shrink-0">
+                <div class="text-right">
+                    <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Current Spin Odds</div>
+                    <div id="oddsDisplay" class="text-lg font-extrabold text-white">1 in 6 <span class="text-xs font-semibold text-slate-400">(16.7%)</span></div>
+                </div>
+                <div id="remainingSlicesBadge" class="w-12 h-12 rounded-xl bg-rose-500/15 text-rose-400 font-extrabold text-sm flex items-center justify-center border border-rose-500/30">
+                    1/6
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Over Winner Banner (Shown when someone lands on THE JOB) -->
+        <div id="gameOverBanner" class="hidden mb-6 rounded-3xl bg-gradient-to-r from-rose-600 via-red-600 to-rose-700 text-white p-6 sm:p-8 shadow-2xl picked-glow border border-rose-400/30">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="text-center md:text-left">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/25 text-white text-xs font-extrabold uppercase tracking-wider mb-3">
+                        🎯 Round Finished — Job Assigned!
+                    </div>
+                    <h2 class="text-3xl sm:text-4xl font-extrabold tracking-tight mb-2">
+                        <span id="winnerNameText" class="underline decoration-amber-300 decoration-4 underline-offset-4">Player 1</span> Got the Job!
+                    </h2>
+                    <p class="text-rose-100 text-sm sm:text-base max-w-2xl">
+                        Assigned to: <strong id="winnerJobText" class="text-white">Coffee Run</strong>. All remaining unspun participants are automatically off the hook!
+                    </p>
+                </div>
+                <div class="shrink-0">
+                    <button id="bannerNewRoundBtn" type="button" class="px-6 py-3.5 rounded-2xl bg-white text-rose-700 hover:bg-rose-50 font-extrabold text-sm sm:text-base shadow-xl transition transform active:scale-95">
+                        Start New Round (Same Room)
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Workspace Grid: Left = 6 Slots + Activity Log | Right = Interactive Wheel -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+
+            <!-- Left Column (5 cols): 6 Participant Slots & Live Activity Feed -->
+            <div class="lg:col-span-5 space-y-6">
+
+                <!-- 6 Slots Container -->
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">1. Claim Your Participant Slot</h3>
+                        <span id="progressCounter" class="text-xs font-semibold text-slate-400">0 of 6 spun</span>
+                    </div>
+
+                    <div id="participantsGrid" class="space-y-2.5">
+                        <!-- 6 Participant cards rendered dynamically -->
+                    </div>
+                </div>
+
+                <!-- Live Activity Log -->
+                <div class="bg-slate-900/90 rounded-2xl border border-slate-800 p-4 sm:p-5 shadow-lg">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Live Activity Feed
+                        </h3>
+                        <button id="openNewRoundModalBtn" type="button" class="text-xs font-semibold text-slate-400 hover:text-white transition">
+                            Reset Round
+                        </button>
+                    </div>
+                    <div id="activityFeedList" class="space-y-2 max-h-48 overflow-y-auto pr-1 text-xs">
+                        <div class="text-slate-500 italic py-2">Waiting for participants to join and spin...</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column (7 cols): Interactive Wheel Stage -->
+            <div class="lg:col-span-7 bg-slate-900/90 rounded-3xl border border-slate-800 p-5 sm:p-8 shadow-2xl flex flex-col items-center justify-between relative overflow-hidden">
+
+                <!-- Wheel Prompt Header -->
+                <div class="w-full text-center mb-4 z-10">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">2. Spin When Ready</span>
+                    <h3 id="wheelHeaderPrompt" class="text-xl sm:text-2xl font-extrabold text-white mt-1">
+                        Claim an available slot on the left
+                    </h3>
+                    <p id="wheelSubPrompt" class="text-xs sm:text-sm text-slate-400 mt-1">
+                        Wheel dynamically updates to show remaining Safe vs. Job odds
+                    </p>
+                </div>
+
+                <!-- Canvas Wheel Wrapper -->
+                <div class="relative w-full max-w-[350px] sm:max-w-[400px] aspect-square my-2 flex items-center justify-center select-none">
+                    <!-- Top Pointer -->
+                    <div id="wheelPointer" class="absolute -top-3 left-1/2 -translate-x-1/2 z-20 pointer-events-none drop-shadow-xl origin-top">
+                        <svg width="40" height="48" viewBox="0 0 38 46" fill="none">
+                            <path d="M19 44L3 12C1.5 8.5 4 4 8 4H30C34 4 36.5 8.5 35 12L19 44Z" fill="#f8fafc" stroke="#090d16" stroke-width="3"/>
+                            <circle cx="19" cy="12" r="4" fill="#090d16"/>
+                        </svg>
+                    </div>
+
+                    <!-- Responsive HTML5 Canvas -->
+                    <canvas id="wheelCanvas" class="w-full h-full rounded-full"></canvas>
+
+                    <!-- Center Spin Trigger -->
+                    <button id="centerSpinBtn" type="button" disabled
+                        class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-slate-950 text-white font-extrabold text-sm sm:text-base tracking-wider uppercase border-4 border-slate-100 shadow-2xl transition transform hover:scale-105 active:scale-95 disabled:opacity-40 disabled:hover:scale-100 disabled:cursor-not-allowed z-10 flex flex-col items-center justify-center">
+                        <span>SPIN</span>
+                    </button>
+                </div>
+
+                <!-- Primary Spin Action Button -->
+                <div class="w-full max-w-sm mt-5 z-10">
+                    <button id="mainSpinBtn" type="button" disabled
+                        class="w-full py-4 px-6 rounded-2xl bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-500 text-white font-extrabold text-base sm:text-lg shadow-lg shadow-indigo-600/20 disabled:shadow-none transition transform active:scale-[0.99] disabled:cursor-not-allowed flex items-center justify-center gap-2">
+                        <span id="mainSpinBtnText">Claim Your Slot First</span>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODALS                                                                -->
+    <!-- ===================================================================== -->
+
+    <!-- Individual Result Reveal Modal -->
+    <div id="resultModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-slate-900 rounded-3xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl border border-slate-800">
+            <div id="resultIconBadge" class="w-20 h-20 rounded-2xl mx-auto mb-5 flex items-center justify-center text-4xl shadow-lg">
+                🛡️
+            </div>
+            <div id="resultPlayerBadge" class="text-xs font-extrabold uppercase tracking-widest text-slate-400 mb-1">
+                Spin Result
+            </div>
+            <h3 id="resultHeadline" class="text-3xl font-extrabold text-white mb-2">
+                YOU'RE SAFE!
+            </h3>
+            <p id="resultMessage" class="text-slate-300 text-sm sm:text-base mb-6 leading-relaxed">
+                Your result is saved on the server. Other participants can now spin at their leisure.
+            </p>
+            <button id="closeResultModalBtn" type="button" class="w-full py-3.5 px-6 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-base transition border border-slate-700">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <!-- Rename Slot Modal -->
+    <div id="renameModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-slate-900 rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-800">
+            <h3 class="text-lg font-extrabold text-white mb-1">Edit Your Name</h3>
+            <p class="text-xs text-slate-400 mb-4">Update your display name for this slot before spinning.</p>
+            <form id="renameForm" class="space-y-4">
+                <input type="text" id="renameInput" maxlength="24" required placeholder="Enter your name"
+                    class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 outline-none text-sm font-semibold text-white">
+                <div class="flex gap-2.5">
+                    <button type="button" id="cancelRenameBtn" class="flex-1 py-2.5 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-300 font-semibold text-sm transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">
+                        Save Name
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- New Round Confirmation Modal (Same Room) -->
+    <div id="newRoundModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="bg-slate-900 rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-800">
+            <h3 class="text-xl font-extrabold text-white mb-1">Start New Round in Same Room?</h3>
+            <p class="text-xs sm:text-sm text-slate-400 mb-4">
+                This resets all 6 slots and shuffles a fresh secret job assignment on the server while keeping everyone connected in Room <span id="modalRoomCodeText" class="font-mono font-bold text-indigo-300">------</span>.
+            </p>
+            <form id="newRoundForm" class="space-y-4">
+                <div>
+                    <label for="newRoundJobInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                        Job / Task for Next Round
+                    </label>
+                    <input type="text" id="newRoundJobInput" maxlength="60" required
+                        class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-indigo-500 outline-none text-sm font-medium text-white">
+                </div>
+                <div class="flex gap-2.5 pt-1">
+                    <button type="button" id="cancelNewRoundBtn" class="flex-1 py-3 rounded-xl border border-slate-700 hover:bg-slate-800 text-slate-300 font-semibold text-sm transition">
+                        Cancel
+                    </button>
+                    <button type="submit" class="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm transition">
+                        Reshuffle & Start
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <footer class="border-t border-slate-800/70 mt-2">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+            <span>Job Roulette · rooms sync live over Server-Sent Events · the job stays hidden until you spin</span>
+            <span id="serverInfo" class="font-mono">—</span>
+        </div>
+    </footer>
+
+    <!-- Hosted multiplayer client -->
+    <script src="/app.js" defer></script>
+</body>
+</html>

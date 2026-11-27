@@ -1,0 +1,14 @@
+# Render blueprint — one-click deploy of Job Roulette.
+# Push this folder to GitHub, then "New + Web Service" → pick this repo, or
+# use "New + Blueprint" and point it at render.yaml.
+services:
+  - type: web
+    name: job-roulette
+    runtime: node
+    plan: free            # free tier sleeps after inactivity; upgrade for always-on SSE
+    buildCommand: ""      # nothing to build — zero dependencies
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production

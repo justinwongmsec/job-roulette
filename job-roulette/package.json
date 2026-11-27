@@ -1,0 +1,28 @@
+{
+  "name": "job-roulette",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Job Roulette — hosted real-time 6-player spin wheel. Zero runtime dependencies.",
+  "main": "server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "smoke": "node scripts/smoke-test.js",
+    "audit": "node scripts/audit-dom.js",
+    "check": "node scripts/audit-dom.js && node scripts/smoke-test.js"
+  },
+  "keywords": [
+    "multiplayer",
+    "realtime",
+    "wheel",
+    "roulette",
+    "sse",
+    "party-game"
+  ],
+  "license": "MIT",
+  "dependencies": {},
+  "devDependencies": {}
+}

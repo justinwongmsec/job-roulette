@@ -1,0 +1,44 @@
+# fly.toml — deploy with:  fly launch && fly deploy
+#                        fly volumes create job_roulette_data --size 1
+#                        fly secrets set DATA_DIR=/data
+# The volume is optional; rooms are re-created from scratch without it.
+
+app = "job-roulette"
+primary_region = "sin"   # change to your nearest region, e.g. "hkg", "iad", "cdg"
+
+[build]
+
+[env]
+  NODE_ENV = "production"
+  HOST = "0.0.0.0"
+
+[[machine]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+
+[[services]]
+  internal_port = 3000
+  protocol = "tcp"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[services.ports]]
+    port = 443
+    handlers = ["http"]
+
+  [services.concurrency]
+    type = "connections"
+    hard_limit = 200
+    soft_limit = 150
+
+  [[services.tcp_checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    http_path = "/api/health"
+
+[[statics]]
+  # Let the app serve its own static files; this block is only a hint that
+  # /public exists for image builds with Caddy static serving enabled.
+  guest_path = "/app/public"
+  url_prefix = "/"
